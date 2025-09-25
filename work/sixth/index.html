@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <link rel="stylesheet" href="../../common/css/reset.css">
+  <link rel="stylesheet" href="../../common/css/base.css">
+  <link rel="stylesheet" href="./css/style.css">
+  <title>Document</title>
+</head>
+<body>
+  <div class="wrapper" id="wrapper">
+    <button type="button" class="btn search-btn" id="pokemon_search">ポケモンを探す</button>
+  </div>
+  <script src="../../common/js/jquery.js"></script>
+  <script>
+
+    // 初期ボタン
+    let searchButtonHtml = `
+      <button type="button" class="btn search-btn" id="pokemon_search">ポケモンを探す</button>
+    `;
+
+    // ポケモン出現時
+    let encountHtml = (japaneseName, imgUrl) => `
+      <p class="name">${japaneseName}</p>
+      <div>
+        <img class="img" src="${imgUrl}" alt="${japaneseName}">
+      </div>
+      <div>
+        <button class="btn" id="catch">捕まえる</button>
+        <button class="btn" data-js="reset">逃げる</button>
+      </div>
+    `;
+
+    // 捕まえた時
+    let doneHtml = (imgUrl) => `
+      <p class="name" style="font-size:30px">ゲットしました</p>
+      <div>
+        <img class="img" src="${imgUrl}" alt="モンスターボール" style="width:300px; display:block; margin:0 auto 10px;">
+      </div>
+      <button class="btn" data-js="reset" style="margin-top: -10px;">戻る</button>
+    `;
+
+    // 逃げられた時
+    let failHtml = `
+      <p class="text" style="font-size:14px; margin-top:15px; text-align:center;">逃げられてしまった...</p>
+      <button class="btn" data-js="reset" style="display:block; margin:15px auto;">戻る</button>
+    `;
+
+    // 初期表示
+    function showInitialButton() {
+      $('#wrapper').html(searchButtonHtml);
+    }
+
+    //  イベント登録
+    function registerEvents() {
+      // ポケモンを探す
+      $('#wrapper').on('click', '#pokemon_search', function () {
+        const randomId = Math.floor(Math.random() * 151) + 1;
+
+        // ポケモン基本情報取得
+        $.ajax({ url: `https://pokeapi.co/api/v2/pokemon/${randomId}`,
+           method: 'GET'
+           }).done(function (data) {
+            // 日本語名取得
+            $.ajax({ url: `https://pokeapi.co/api/v2/pokemon-species/${randomId}`, method: 'GET' })
+              .done(function (speciesData) {
+                const jpObj = speciesData.names.find(n => n.language.name === 'ja');
+                const japaneseName = jpObj ? jpObj.name : data.name;
+
+                // 出現画面表示
+                $('#wrapper').html(encountHtml(japaneseName, data.sprites.front_default));
+
+                // 捕まえる処理
+                $('#wrapper').off('click', '#catch').on('click', '#catch', function () {
+                  const success = Math.random() < 0.5;
+                  if (success) {
+                    $.ajax({ url: 'https://pokeapi.co/api/v2/item/4', method: 'GET' })
+                      .done(function (itemData) {
+                        const pokeballImg = itemData.sprites.default;
+                        $('#wrapper').html(doneHtml(pokeballImg));
+                      });
+                  } else {
+                    $('#wrapper').html(failHtml);
+                  }
+                });
+
+                // 戻る or 逃げるボタン
+                $('#wrapper').off('click', '[data-js="reset"]').on('click', '[data-js="reset"]', function () {
+                  showInitialButton();
+                });
+              });
+          });
+      });
+    }
+
+    // 初期化
+    $(document).ready(function () {
+      showInitialButton();
+      registerEvents();
+    });
+  </script>
+</body>
+</html>
+
